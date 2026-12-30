@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armor pattern maker</title>
+<style>
+  :root { color-scheme: dark; --bg: #17181b; --box: #222429; --line: #3a3d45; --text: #eceef2; --dim: #a3a8b4; --lit: #ff3b1f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 20px; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px; }
+  h1 { grid-column: 1 / -1; font-size: 22px; margin: 0; }
+  svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+  .led { cursor: pointer; }
+  .led circle.hit { fill: transparent; }
+  .led circle.dot { fill: #26272b; }
+  .led.on circle.dot { fill: var(--lit); }
+  .led:hover circle.dot { stroke: #fff; stroke-width: .5; }
+  section { margin-bottom: 20px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 0 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+  button:hover { border-color: #7c8292; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 1px; }
+  button[aria-pressed=true] { background: var(--lit); border-color: var(--lit); color: #fff; }
+  button.main { width: 100%; background: #eceef2; color: #17181b; border-color: #eceef2; font-weight: 600; padding: 10px; }
+  input[type=text] { width: 100%; font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; }
+  p { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Armor pattern maker</h1>
+  <div>
+    <svg id="panel" viewBox="-72 -68 144 133" role="group" aria-label="Armor panel LEDs"></svg>
+    <p>Click an LED to switch it. Drag to paint several.</p>
+  </div>
+  <div>
+    <section><h2>Color</h2><div class="row" id="team"><button data-v="red">Red</button><button data-v="blue">Blue</button></div></section>
+    <section><h2>Start from</h2><div class="row" id="presets"></div></section>
+    <section><h2>Edit</h2><div class="row"><button id="border">Border on/off</button><button id="mirror">Mirror</button><button id="clear">Clear middle</button><button id="undo">Undo</button></div></section>
+    <section><h2>File name</h2><input type="text" id="name" value="armor_custom" aria-label="File name">
+      <button class="main" id="step">Download STEP</button>
+      <p id="msg">Open the file in SolidWorks. It has the same size and origin as the other panels.</p></section>
+    <section><h2>Keep working on it later</h2><div class="row"><button id="save">Save pattern</button><button id="load">Load pattern</button></div><input type="file" id="file" accept=".json" hidden></section>
+  </div>
+</main>
+<script src="panel_data.js"></script>
+<script>
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const key = (c, r) => c + "," + r, LEDS = PANEL.leds.map(([c, r, x, y, b]) => ({ c, r, x, y, b: !!b, k: key(c, r) }));
+const BORDER = LEDS.filter(l => l.b).map(l => l.k);
+const LABEL = { base: "Base", outpost: "Outpost" };
+let team = "red", lit = new Set(), past = [];
+
+const el = (n, a, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); parent.append(e); return e; };
+const oct = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]].map(p => p.join()).join(" ");
+const svg = $("panel");
+el("polygon", { points: "-58.8,-62.5 58.8,-62.5 67.5,-53.8 67.5,-30.2 70.5,-26.9 70.5,26.9 67.5,30.2 67.5,53.8 58.8,62.5 -58.8,62.5 -67.5,53.8 -67.5,30.2 -70.5,26.9 -70.5,-26.9 -67.5,-30.2 -67.5,-53.8", fill: "#2b2d32" }, svg);
+el("polygon", { points: oct(57.65, 50.1, 7), fill: "#08080a" }, svg);
+const nodes = {};
+for (const l of LEDS) {
+  const g = el("g", { class: "led", "data-k": l.k }, svg);
+  el("circle", { class: "hit", cx: l.x, cy: -l.y, r: 3.2 }, g); el("circle", { class: "dot", cx: l.x, cy: -l.y, r: 1.9 }, g);
+  nodes[l.k] = g;
+}
+function draw() {
+  document.documentElement.style.setProperty("--lit", team === "red" ? "#ff3b1f" : "#2f6bff");
+  for (const l of LEDS) nodes[l.k].classList.toggle("on", lit.has(l.k));
+  for (const b of $("team").children) b.setAttribute("aria-pressed", b.dataset.v === team);
+}
+const remember = () => { past.push([team, [...lit]]); if (past.length > 100) past.shift(); };
+const change = f => { remember(); f(); draw(); };
+
+let paint = null;                                   // true = switching on, false = switching off
+const at = e => { const n = document.elementFromPoint(e.clientX, e.clientY); return n && n.closest && n.closest(".led"); };
+const set = (k, on) => { on ? lit.add(k) : lit.delete(k); draw(); };
+svg.addEventListener("pointerdown", e => { const g = at(e); if (!g) return; e.preventDefault(); remember(); paint = !lit.has(g.dataset.k); set(g.dataset.k, paint); });
+svg.addEventListener("pointermove", e => { if (paint === null) return; const g = at(e); if (g) set(g.dataset.k, paint); });
+addEventListener("pointerup", () => paint = null); addEventListener("pointercancel", () => paint = null);
+
+$("team").onclick = e => { const v = e.target.dataset.v; if (v) change(() => team = v); };
+const preset = k => lit = new Set([...BORDER, ...PANEL.patterns[k].map(p => key(...p))]);
+const add = (t, f) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => change(f); $("presets").append(b); };
+for (const k in PANEL.patterns) add(LABEL[k] || k, () => preset(k));
+add("Border only", () => lit = new Set(BORDER)); add("All on", () => lit = new Set(LEDS.map(l => l.k))); add("Off", () => lit = new Set());
+$("border").onclick = () => change(() => { const all = BORDER.every(k => lit.has(k)); BORDER.forEach(k => all ? lit.delete(k) : lit.add(k)); });
+$("mirror").onclick = () => change(() => lit = new Set([...lit].map(k => { const [c, r] = k.split(",").map(Number); return key(17 - c, r); })));
+$("clear").onclick = () => change(() => lit = new Set(BORDER.filter(k => lit.has(k))));
+$("undo").onclick = () => { const p = past.pop(); if (p) { team = p[0]; lit = new Set(p[1]); draw(); } };
+
+let template = null;
+async function makeStep(name) {                     // the panel geometry never changes, only the 288 LED colors
+  if (!template) {
+    const bytes = Uint8Array.from(atob(PANEL.template), c => c.charCodeAt(0));
+    template = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+  const rgb = a => a.map(v => v.toFixed(6)).join(","), on = rgb(PANEL[team]), off = rgb(PANEL.off);
+  return template.replace(/@(\d+)@/g, (_, i) => lit.has(LEDS[i].k) ? on : off).replaceAll("ARMOR_PANEL_TEMPLATE", name);
+}
+function download(text, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const fileName = () => $("name").value.trim().replace(/[^A-Za-z0-9_-]+/g, "_") || "armor_custom";
+$("step").onclick = async () => {
+  try { const n = fileName(); download(await makeStep(n), n + ".step"); $("msg").textContent = `Saved ${n}.step with ${lit.size} LEDs lit. Open it in SolidWorks.`; }
+  catch (e) { $("msg").textContent = "Could not make the file. Use a current version of Chrome, Edge or Firefox."; console.error(e); }
+};
+$("save").onclick = () => download(JSON.stringify({ team, lit: [...lit] }), fileName() + ".json");
+$("load").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.lit)) throw 0; change(() => { team = d.team === "blue" ? "blue" : "red"; lit = new Set(d.lit.filter(k => nodes[k])); }); $("name").value = f.name.replace(/\.json$/i, ""); $("msg").textContent = `Loaded ${f.name}.`; }
+  catch { $("msg").textContent = "That file isn't a saved pattern."; }
+};
+preset("3"); draw();
+</script>
+</body>
+</html>

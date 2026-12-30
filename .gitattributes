@@ -1,0 +1,6 @@
+*.SLDPRT binary
+*.SLDASM binary
+*.blend binary
+*.png binary
+*.step text eol=lf -diff
+pattern-maker/panel_data.js text eol=lf -diff
