@@ -73,3 +73,9 @@ The rules don't allow changing the armor panel or its mount.
 ## Change the geometry
 
 `pip install cadquery`, edit `source/armor_geometry.py`, then run `python source/build_cad.py`. This rewrites the STEP files and the pattern maker's data. The SolidWorks files are made by opening the STEP files and saving them.
+
+## License
+
+[MIT](LICENSE): anyone can use, change and share these files, including in commercial work. Just keep the license text with any copies.
+
+It covers the files in this repo. The armor panel design and the RoboMaster name belong to RoboMaster, which has not reviewed or endorsed this model.
