@@ -39,7 +39,7 @@ You can also do it inside SolidWorks: every LED is its own face, so select the f
 
 ## Render it
 
-The CAD files have plain colored dots. For the real glow, use the Blender file. Allow scripts when it asks, then open the sidebar (N) and the **Armor** tab to choose the color, pattern and brightness.
+The CAD files have plain colored dots. For the real glow, use the Blender file. Allow scripts when it asks, and click the round icon furthest right at the top of the 3D view to see the lights. Then open the sidebar (N) and the **Armor** tab to choose the color, pattern and brightness, or click single LEDs on and off.
 
 ![Blender renders of 3, base and outpost](images/render.png)
 
